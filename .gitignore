@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+*.bak2
+.env
+logs/
+target/
+dbt_packages/
+test-pkg/
+.user.yml
+airflow.db

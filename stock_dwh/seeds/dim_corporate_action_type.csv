@@ -1,0 +1,8 @@
+action_type_key,action_code,action_name,adjustment_formula
+-1,NONE,Không có sự kiện,ratio = 1
+1,CASH_DIVIDEND,Cổ tức bằng tiền,ratio = (P_prev - D) / P_prev
+2,STOCK_DIVIDEND,Cổ tức bằng cổ phiếu,ratio = 1 / (1 + r)
+3,BONUS_SHARES,Cổ phiếu thưởng,ratio = 1 / (1 + r)
+4,STOCK_SPLIT,Chia tách cổ phiếu,ratio = 1 / n
+5,REVERSE_SPLIT,Gộp cổ phiếu,ratio = n
+6,RIGHTS_ISSUE,Phát hành quyền mua,ratio = TERP / P_prev

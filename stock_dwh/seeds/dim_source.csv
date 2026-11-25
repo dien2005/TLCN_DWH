@@ -1,0 +1,5 @@
+source_key,source_code,source_name,source_type,api_type,priority,is_active
+-1,UNKNOWN,Unknown,UNKNOWN,NONE,99,false
+1,KBS,KBS Securities,PRIMARY,REST,1,true
+2,DNSE,DNSE Entrade,BACKUP,REST,2,true
+3,SSI,SSI iBoard,SNAPSHOT,REST,3,true

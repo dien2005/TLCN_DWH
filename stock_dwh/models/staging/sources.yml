@@ -1,0 +1,36 @@
+version: 2
+sources:
+  - name: staging
+    database: stock_dwh
+    schema: staging
+    tables:
+      - name: kbs_price_raw
+        columns:
+          - name: symbol
+            tests: [not_null]
+          - name: trade_date
+            tests: [not_null]
+      - name: kbs_listing_raw
+      - name: kbs_company_overview_raw
+      - name: kbs_shareholders_raw
+      - name: kbs_financial_ratio_raw
+      - name: ssi_iboard_raw
+      - name: failover_events
+      - name: kbs_index_raw
+      - name: pipeline_run_raw
+      - name: anomaly_raw
+        columns:
+          - name: symbol
+            tests: [not_null]
+          - name: trade_date
+            tests: [not_null]
+          - name: model_code
+            tests: [not_null]
+      - name: price_forecast_raw
+        columns:
+          - name: symbol
+            tests: [not_null]
+          - name: run_date
+            tests: [not_null]
+          - name: model_code
+            tests: [not_null]

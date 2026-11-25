@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: stg_kbs_price_raw
+    description: "Giá OHLCV hằng ngày từ KBS"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: trade_date
+        data_tests: [not_null]
+      - name: close_price
+        data_tests: [not_null]
+      - name: volume
+        data_tests: [not_null]
+
+  - name: stg_kbs_listing_symbols
+    description: "Danh sách mã niêm yết từ KBS"
+    columns:
+      - name: symbol
+        data_tests: [not_null, unique]
+
+  - name: stg_kbs_listing_industries
+    description: "Ngành nghề của mã niêm yết"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+
+  - name: stg_kbs_company_overview
+    description: "Thông tin tổng quan doanh nghiệp"
+    columns:
+      - name: symbol
+        data_tests: [not_null, unique]
+
+  - name: stg_kbs_shareholders
+    description: "Cổ đông lớn"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+
+  - name: stg_kbs_financial_ratio
+    description: "Chỉ số tài chính theo kỳ"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: period
+        data_tests: [not_null]
+
+  - name: stg_kbs_index_raw
+    description: "Chỉ số thị trường (VNINDEX, HNX, UPCOM)"
+    columns:
+      - name: index_code
+        data_tests: [not_null]
+      - name: trade_date
+        data_tests: [not_null]
+      - name: close_value
+        data_tests: [not_null]
+
+  - name: stg_ssi_iboard
+    description: "Dữ liệu từ SSI iBoard (nguồn failover)"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: trade_date
+        data_tests: [not_null]
+
+  - name: stg_pipeline_run_raw
+    description: "Log chạy pipeline từ Airflow task_instance"
+    columns:
+      - name: dag_id
+        data_tests: [not_null]
+      - name: task_id
+        data_tests: [not_null]
+      - name: run_id
+        data_tests: [not_null]
+      - name: state
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['success', 'failed', 'upstream_failed', 'skipped', 'running', 'queued', 'up_for_retry', 'up_for_reschedule', 'deferred', 'removed', 'restarting']
+
+  - name: stg_anomaly_raw
+    description: "Kết quả phát hiện bất thường từ DAG anomaly_detection"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: trade_date
+        data_tests: [not_null]
+      - name: model_code
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['MZSCORE_V1', 'MZSCORE_MKT_V1', 'ISOFOREST_V1']
+      - name: anomaly_score
+        data_tests: [not_null]
+
+  - name: stg_price_forecast_raw
+    description: "Kết quả dự báo giá từ demo forecast (NAIVE, ARIMA, LSTM)"
+    columns:
+      - name: symbol
+        data_tests: [not_null]
+      - name: run_date
+        data_tests: [not_null]
+      - name: model_code
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['NAIVE_V1', 'ARIMA_V1', 'LSTM_V1']
+      - name: predicted_close
+        data_tests: [not_null]

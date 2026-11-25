@@ -1,0 +1,241 @@
+version: 2
+
+# Test cho 17 bảng (9 dim + 8 fact). dbt 1.12: data_tests + arguments.
+# Bốn dim là seed (dim_source, dim_model, dim_index, dim_corporate_action_type) nên nằm dưới "seeds:".
+# Quan hệ tới dim_asset đặt severity warn (chưa chắc dim_asset có thành viên -1).
+
+models:
+  # ---------------- DIM ----------------
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+      - name: date
+        data_tests: [unique, not_null]
+
+  - name: dim_period
+    columns:
+      - name: period_key
+        data_tests: [unique, not_null]
+
+  - name: dim_asset
+    columns:
+      - name: asset_key
+        data_tests: [unique, not_null]
+      - name: symbol
+        data_tests: [not_null]
+
+  - name: dim_ratio_item
+    columns:
+      - name: ratio_item_key
+        data_tests: [unique, not_null]
+      - name: item_code
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+      - name: is_bank_specific
+        data_tests: [not_null]
+
+  - name: dim_shareholder
+    columns:
+      - name: shareholder_key
+        data_tests: [unique, not_null]
+      - name: shareholder_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Nhà nước', 'Quỹ', 'Tổ chức', 'Cá nhân/Khác', 'UNKNOWN']
+
+  # ---------------- FACT ----------------
+  - name: fact_price_daily
+    columns:
+      - name: price_daily_key
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: asset_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_asset')", field: asset_key}
+              config: {severity: warn}
+      - name: source_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_source')", field: source_key}
+
+  - name: fact_financial_ratio
+    columns:
+      - name: financial_ratio_key
+        data_tests: [unique, not_null]
+      - name: period_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_period')", field: period_key}
+      - name: published_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: asset_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_asset')", field: asset_key}
+              config: {severity: warn}
+      - name: ratio_item_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_ratio_item')", field: ratio_item_key}
+
+  - name: fact_asset_profile
+    columns:
+      - name: asset_profile_key
+        data_tests: [unique, not_null]
+      - name: as_of_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: asset_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_asset')", field: asset_key}
+              config: {severity: warn}
+
+  - name: fact_shareholder_snapshot
+    columns:
+      - name: shareholder_snapshot_key
+        data_tests: [unique, not_null]
+      - name: update_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: asset_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_asset')", field: asset_key}
+              config: {severity: warn}
+      - name: shareholder_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_shareholder')", field: shareholder_key}
+
+  - name: fact_price_anomaly
+    columns:
+      - name: price_anomaly_key
+        data_tests: [unique]
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: model_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_model')", field: model_key}
+
+  - name: fact_price_forecast
+    columns:
+      - name: price_forecast_key
+        data_tests: [unique]
+      - name: run_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: target_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: model_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_model')", field: model_key}
+
+  - name: fact_market_index
+    columns:
+      - name: market_index_key
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: index_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_index')", field: index_key}
+
+  - name: fact_pipeline_run_log
+    columns:
+      - name: pipeline_run_log_key
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: source_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_source')", field: source_key}
+      - name: model_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_model')", field: model_key}
+
+seeds:
+  - name: dim_source
+    columns:
+      - name: source_key
+        data_tests: [unique, not_null]
+      - name: source_code
+        data_tests: [unique, not_null]
+
+  - name: dim_model
+    columns:
+      - name: model_key
+        data_tests: [unique, not_null]
+      - name: model_code
+        data_tests: [unique, not_null]
+
+  - name: dim_index
+    columns:
+      - name: index_key
+        data_tests: [unique, not_null]
+      - name: index_code
+        data_tests: [unique, not_null]
+
+  - name: dim_corporate_action_type
+    columns:
+      - name: action_type_key
+        data_tests: [unique, not_null]
+      - name: action_code
+        data_tests: [unique, not_null]
+
+  - name: rpt_anomaly_monthly_stats
+    description: "Thống kê phát hiện bất thường theo tháng và mô hình"
+    columns:
+      - name: year_month
+        tests: [not_null]
+      - name: model_code
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['MZSCORE_V1', 'MZSCORE_MKT_V1', 'ISOFOREST_V1']
+      - name: total_scores
+        tests: [not_null]
+      - name: pct_price_flag
+        tests:
+          - not_null

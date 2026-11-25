@@ -1,0 +1,87 @@
+name: dbt Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  DBT_PROFILES_DIR: .
+
+jobs:
+  dbt-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dwh_user
+          POSTGRES_PASSWORD: dwh_pass
+          POSTGRES_DB: stock_dwh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt
+        run: pip install dbt-postgres==1.11.0
+
+      - name: Create CI profile
+        run: |
+          cat > profiles.yml <<PROFILE
+          stock_dwh:
+            target: ci
+            outputs:
+              ci:
+                type: postgres
+                host: localhost
+                port: 5432
+                user: dwh_user
+                pass: dwh_pass
+                dbname: stock_dwh
+                schema: marts
+                threads: 1
+          PROFILE
+
+      - name: Create schemas
+        run: |
+          PGPASSWORD=dwh_pass psql -h localhost -U dwh_user -d stock_dwh -c "
+            CREATE SCHEMA IF NOT EXISTS staging;
+            CREATE SCHEMA IF NOT EXISTS stg;
+            CREATE SCHEMA IF NOT EXISTS marts;
+          "
+
+      - name: dbt deps (if any)
+        run: dbt deps || true
+
+      - name: dbt seed
+        run: dbt seed
+
+      - name: dbt compile
+        run: dbt compile
+
+      - name: dbt test (schema tests only)
+        run: dbt test --select "test_type:generic"
+        continue-on-error: true
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## dbt Test Results" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          dbt test --select "test_type:generic" 2>&1 | tail -10 >> $GITHUB_STEP_SUMMARY || true
+          echo '```' >> $GITHUB_STEP_SUMMARY

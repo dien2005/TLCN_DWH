@@ -1,0 +1,8 @@
+model_key,model_code,model_name,model_type,algorithm,version,hyperparameters,trained_date,training_window,is_active
+-1,N/A,Không áp dụng,NONE,NONE,0,,,,false
+1,MZSCORE_V1,Modified Z-score,ANOMALY,modified_z_score,1.0,"{""threshold"": 3.5, ""window_days"": 60}",,rolling_60d,true
+2,ISOFOREST_V1,Isolation Forest,ANOMALY,isolation_forest,1.0,"{""n_estimators"": 200, ""contamination"": 0.01}",,rolling_252d,true
+3,NAIVE_V1,Dự báo cơ sở (giá đóng cửa gần nhất),FORECAST,naive_last_value,1.0,"{}",,none,true
+4,ARIMA_V1,"ARIMA(p,1,q) trên log giá, bậc chọn theo AIC",FORECAST,arima,1.0,"{""d"": 1, ""p_q_search"": ""0..2"", ""selection"": ""AIC on train"", ""refit_every"": 5, ""target"": ""log_close""}",,expanding,true
+5,LSTM_V1,"LSTM 32 ô, ensemble 5 seed",FORECAST,lstm,1.0,"{""hidden"": 32, ""window"": 30, ""epochs"": 30, ""finetune_epochs"": 5, ""finetune_every"": 20, ""seeds"": 5, ""features"": ""log_return, log_volume_ratio_20d""}",,expanding,true
+6,MZSCORE_MKT_V1,Modified Z-score trên lợi suất vượt trội so với chỉ số sàn,ANOMALY,modified_z_score,1.0,"{""threshold"": 3.5, ""window_days"": 60, ""benchmark"": ""chi so cua san niem yet""}",,rolling_60d,true

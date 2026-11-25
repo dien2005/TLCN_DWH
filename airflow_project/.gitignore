@@ -1,0 +1,9 @@
+logs/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.bak
+airflow.db
+webserver_config.py
+test-pkg/

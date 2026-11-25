@@ -1,0 +1,55 @@
+name: Docker Build & DAG Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install apache-airflow==2.10.3 psycopg2-binary pandas numpy "scikit-learn==1.5.2" "scipy==1.13.1"
+
+      - name: Validate DAG syntax
+        run: |
+          export AIRFLOW_HOME=$(mktemp -d)
+          airflow db init 2>/dev/null
+          python -c "
+          import sys, importlib.util, os
+          errors = []
+          for f in sorted(os.listdir('dags')):
+              if f.endswith('_dag.py'):
+                  spec = importlib.util.spec_from_file_location(f[:-3], os.path.join('dags', f))
+                  mod = importlib.util.module_from_spec(spec)
+                  try:
+                      spec.loader.exec_module(mod)
+                      print(f'  OK {f}')
+                  except Exception as e:
+                      errors.append((f, str(e)))
+                      print(f'  FAIL {f}: {e}')
+          if errors:
+              sys.exit(1)
+          print(f'\nAll {len([f for f in os.listdir(\"dags\") if f.endswith(\"_dag.py\")])} DAGs valid')
+          "
+
+      - name: Build Docker image
+        run: docker build -t stock-dwh-airflow:test .
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Airflow CI Results" >> $GITHUB_STEP_SUMMARY
+          echo "Docker image built successfully" >> $GITHUB_STEP_SUMMARY

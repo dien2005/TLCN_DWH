@@ -1,0 +1,36 @@
+name: 'stock_dwh'
+version: '1.0.0'
+config-version: 2
+profile: 'stock_dwh'
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+models:
+  stock_dwh:
+    staging:
+      +materialized: view
+      +schema: stg
+    intermediate:
+      +materialized: view
+      +schema: int
+    marts:
+      +materialized: table
+      +schema: marts
+seeds:
+  stock_dwh:
+    +schema: marts
+    dim_model:
+      +column_types:
+        version: varchar(20)
+        hyperparameters: json
+        trained_date: timestamp
+    dim_index:
+      +column_types:
+        related_industry_code: varchar(10)
+
+vars:
+  # Mẫu tên ngành ngân hàng trong dim_asset.industry_name (dùng xác định chỉ số đặc thù ngân hàng)
+  bank_industry_pattern: '%ngân hàng%'
