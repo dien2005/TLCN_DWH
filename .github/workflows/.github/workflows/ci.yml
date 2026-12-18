@@ -1,0 +1,45 @@
+name: Stock DWH CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  ci-dbt-and-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate Python syntax
+        run: python -m compileall -q airflow_project/dags
+
+      - name: Validate dbt project (dbt parse)
+        run: |
+          pip install --quiet dbt-postgres==1.9.0
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml <<'EOF'
+          stock_dwh:
+            target: dev
+            outputs:
+              dev:
+                type: postgres
+                host: localhost
+                port: 5433
+                user: dwh_user
+                pass: dwh_pass
+                dbname: stock_dwh
+                schema: marts
+                threads: 1
+          EOF
+          cd stock_dwh
+          dbt parse --profiles-dir ~/.dbt
+
+      - name: Validate Docker Compose config
+        run: docker compose -f airflow_project/docker-compose.yaml config -q
